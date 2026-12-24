@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+psycopg[binary]
+python-dotenv
+httpx
+packaging
+python-multipart
+apscheduler>=3.10,<4
+streamlit
+pandas
+pytest
