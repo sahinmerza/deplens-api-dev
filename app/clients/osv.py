@@ -1,5 +1,5 @@
-import httpx
 from packaging.utils import canonicalize_name
+from app.clients.http import request_with_retry
 
 OSV_BASE_URL = "https://api.osv.dev/v1"
 
@@ -18,8 +18,7 @@ def query_vulnerabilities(
         }
     }
 
-    response = httpx.post(url, json=payload, timeout=15.0)
-    response.raise_for_status()
+    response = request_with_retry("POST", url, json=payload, timeout=15.0)
 
     data = response.json()
 
@@ -53,13 +52,12 @@ def query_vulnerabilities_batch(
             for dep in chunk
         ]
 
-        response = httpx.post(
+        response = request_with_retry(
+            "POST",
             f"{OSV_BASE_URL}/querybatch",
             json={"queries": queries},
             timeout=30.0
         )
-
-        response.raise_for_status()
         results = response.json()["results"]
 
         for query, result in zip(
@@ -79,13 +77,12 @@ def query_vulnerabilities_batch(
                     "page_token": token
                 }
 
-                response = httpx.post(
+                response = request_with_retry(
+                    "POST",
                     f"{OSV_BASE_URL}/querybatch",
                     json={"queries": [next_query]},
                     timeout=30.0
                 )
-
-                response.raise_for_status()
 
                 pages = response.json()["results"]
 
@@ -102,9 +99,7 @@ def query_vulnerabilities_batch(
 def get_vulnerability_details(advisory_id: str) -> dict:
     url = f"{OSV_BASE_URL}/vulns/{advisory_id}"
 
-    response = httpx.get(url, timeout=15.0)
-    response.raise_for_status()
-
+    response = request_with_retry("GET", url, timeout=15.0)
     return response.json()
 
 def normalize_vulnerability(vulnerability: dict) -> dict:
@@ -147,11 +142,7 @@ def query_vulnerabilities(
     seen_tokens = set()
 
     while True:
-        response = httpx.post(
-            url, json=payload, timeout=15.0
-        )
-        response.raise_for_status()
-
+        response = request_with_retry("POST", url, json=payload, timeout=15.0)
         data = response.json()
 
         vulnerabilities.extend(data.get("vulns", []))

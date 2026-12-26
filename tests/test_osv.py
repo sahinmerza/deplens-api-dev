@@ -31,7 +31,7 @@ def test_single_query_pagination():
         "vulns": [{"id": "GHSA-002"}]
     })
 
-    with patch("app.clients.osv.httpx.post") as mock_post:
+    with patch("app.clients.http.httpx.request") as mock_post:
         mock_post.side_effect = [
             first_response,
             second_response
@@ -74,7 +74,7 @@ def test_batch_pagination():
         ]
     })
 
-    with patch("app.clients.osv.httpx.post") as mock_post:
+    with patch("app.clients.http.httpx.request") as mock_post:
         mock_post.side_effect = [
             first_response,
             second_response
@@ -115,7 +115,7 @@ def test_batch_pagination():
     )
 
 def test_empty_dependencies():
-    with patch("app.clients.osv.httpx.post") as mock_post:
+    with patch("app.clients.http.httpx.request") as mock_post:
         result = query_vulnerabilities_batch([])
 
     assert result == []
@@ -166,7 +166,7 @@ def test_repeated_single_query_token():
         "next_page_token": "page-2"
     })
 
-    with patch("app.clients.osv.httpx.post") as mock_post:
+    with patch("app.clients.http.httpx.request") as mock_post:
         mock_post.side_effect = [response, response]
 
         with pytest.raises(RuntimeError, match="Repeated"):
@@ -181,7 +181,7 @@ def test_repeated_batch_query_token():
         }]
     })
 
-    with patch("app.clients.osv.httpx.post") as mock_post:
+    with patch("app.clients.http.httpx.request") as mock_post:
         mock_post.side_effect = [response, response]
 
         with pytest.raises(RuntimeError, match="Repeated"):

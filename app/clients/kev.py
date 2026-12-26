@@ -1,5 +1,5 @@
-import httpx
 from datetime import date
+from app.clients.http import request_with_retry
 
 KEV_URL = (
     "https://www.cisa.gov/sites/default/files/"
@@ -9,13 +9,12 @@ KEV_URL = (
 
 def get_kev_catalog() -> list[dict]:
 
-    response = httpx.get(
+    response = request_with_retry(
+        "GET",
         KEV_URL,
         timeout=30.0,
         follow_redirects=True
     )
-
-    response.raise_for_status()
     data = response.json()
 
     vulnerabilities = data["vulnerabilities"]

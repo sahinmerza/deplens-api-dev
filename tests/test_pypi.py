@@ -23,7 +23,7 @@ def test_get_package_metadata():
     )
 
     #Act
-    with patch("app.clients.pypi.httpx.get") as mock_get:
+    with patch("app.clients.http.httpx.request") as mock_get:
         mock_get.return_value = fake_response
         result = get_package_metadata("FastAPI")
 
@@ -35,8 +35,9 @@ def test_get_package_metadata():
         "summary": "A python web framework"
     }   
     mock_get.assert_called_once_with(
-        "https://pypi.org/pypi/fastapi/json", timeout=10.0
-    )
+    "GET",
+    "https://pypi.org/pypi/fastapi/json",
+    timeout=10.0)
 
 def test_package_not_found():
     fake_response = httpx.Response(
@@ -47,7 +48,7 @@ def test_package_not_found():
         )
     )
 
-    with patch("app.clients.pypi.httpx.get") as mock_get:
+    with patch("app.clients.http.httpx.request") as mock_get:
         mock_get.return_value = fake_response
 
         with pytest.raises(httpx.HTTPStatusError):
@@ -83,7 +84,7 @@ def test_missing_summary():
     )
 
     # Act
-    with patch("app.clients.pypi.httpx.get") as mock_get:
+    with patch("app.clients.http.httpx.request") as mock_get:
         mock_get.return_value = fake_response
         result = get_package_metadata("FastAPI")
 

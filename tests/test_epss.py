@@ -30,7 +30,7 @@ def make_response(cve_id):
 
 
 def test_epss_transformation():
-    with patch("app.clients.epss.httpx.get") as mock_get:
+    with patch("app.clients.http.httpx.request") as mock_get:
         mock_get.return_value = make_response(
             "CVE-2024-35195"
         )
@@ -48,7 +48,7 @@ def test_epss_transformation():
 
 
 def test_epss_chunking():
-    with patch("app.clients.epss.httpx.get") as mock_get:
+    with patch("app.clients.http.httpx.request") as mock_get:
         mock_get.side_effect = [
             make_response("CVE-2024-35195"),
             make_response("CVE-2023-32681")
@@ -68,7 +68,7 @@ def test_epss_chunking():
 
 
 def test_empty_cve_ids():
-    with patch("app.clients.epss.httpx.get") as mock_get:
+    with patch("app.clients.http.httpx.request") as mock_get:
         assert get_epss_scores([]) == []
 
     mock_get.assert_not_called()

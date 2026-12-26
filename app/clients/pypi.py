@@ -1,5 +1,5 @@
-import httpx
 from packaging.utils import canonicalize_name
+from app.clients.http import request_with_retry
 
 PYPI_BASE_URL = "https://pypi.org/pypi"
 
@@ -9,8 +9,7 @@ def get_package_metadata(package_name: str) -> dict:
 
     url = f"{PYPI_BASE_URL}/{name}/json"
 
-    response = httpx.get(url, timeout=10.0)
-    response.raise_for_status()
+    response = request_with_retry("GET", url, timeout=10.0)
 
     data = response.json()
     info = data["info"]

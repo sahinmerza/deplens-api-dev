@@ -30,7 +30,7 @@ def test_kev_transformation():
         request=httpx.Request("GET", "https://example.com")
     )
 
-    with patch("app.clients.kev.httpx.get") as mock_get:
+    with patch("app.clients.http.httpx.request") as mock_get:
         mock_get.return_value = response
         result = get_kev_catalog()
 
@@ -70,7 +70,7 @@ def test_incomplete_catalog():
         request=httpx.Request("GET", "https://example.com")
     )
 
-    with patch("app.clients.kev.httpx.get") as mock_get:
+    with patch("app.clients.http.httpx.request") as mock_get:
         mock_get.return_value = response
 
         with pytest.raises(RuntimeError, match="Incomplete"):

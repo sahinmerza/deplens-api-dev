@@ -1,6 +1,6 @@
-import httpx
 from decimal import Decimal
 from datetime import date
+from app.clients.http import request_with_retry
 
 EPSS_BASE_URL = "https://api.first.org/data/v1/epss"
 
@@ -20,7 +20,8 @@ def get_epss_scores(
 
         chunk = cve_ids[i:i + chunk_size]
 
-        response = httpx.get(
+        response = request_with_retry(
+            "GET",
             EPSS_BASE_URL,
             params={
                 "cve": ",".join(chunk),
@@ -28,8 +29,6 @@ def get_epss_scores(
             },
             timeout=15.0
         )
-
-        response.raise_for_status()
         data = response.json()
 
         if data["status"] != "OK":
