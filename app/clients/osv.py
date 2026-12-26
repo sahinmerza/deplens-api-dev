@@ -1,6 +1,8 @@
 from packaging.utils import canonicalize_name
 from app.clients.http import request_with_retry
 
+from app.services.severity import (extract_cvss_score,classify_cvss)
+
 OSV_BASE_URL = "https://api.osv.dev/v1"
 
 
@@ -103,14 +105,17 @@ def get_vulnerability_details(advisory_id: str) -> dict:
     return response.json()
 
 def normalize_vulnerability(vulnerability: dict) -> dict:
+
+    cvss_score = extract_cvss_score(vulnerability)
+
     return {
         "advisory_id": vulnerability["id"],
         "source": "OSV",
         "summary": vulnerability.get("summary"),
         "details": vulnerability.get("details"),
         "published_at": vulnerability.get("published"),
-        "severity": None,
-        "cvss_score": None,
+        "severity": classify_cvss(cvss_score),
+        "cvss_score": cvss_score,
     }
 
 def extract_aliases(vulnerability: dict) -> list:
