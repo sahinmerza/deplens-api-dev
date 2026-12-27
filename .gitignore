@@ -1,6 +1,30 @@
+# Python
 .venv/
+venv/
 __pycache__/
-*.pyc
-.env
+*.py[cod]
 .pytest_cache/
+.coverage
+htmlcov/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Database backups
+*.dump
+*.bak
+*.sql.gz
+backups/
+
+# Operating system
 .DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+*.log

@@ -9,3 +9,5 @@ apscheduler>=3.10,<4
 streamlit
 pandas
 pytest
+requests
+cvss
