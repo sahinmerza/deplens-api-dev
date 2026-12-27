@@ -5,30 +5,6 @@ from app.services.severity import (extract_cvss_score,classify_cvss)
 
 OSV_BASE_URL = "https://api.osv.dev/v1"
 
-
-def query_vulnerabilities(
-    package_name: str,
-    version: str
-) -> list:
-    url = f"{OSV_BASE_URL}/query"
-
-    payload = {
-        "version": version,
-        "package": {
-            "name": canonicalize_name(package_name),
-            "ecosystem": "PyPI"
-        }
-    }
-
-    response = request_with_retry("POST", url, json=payload, timeout=15.0)
-
-    data = response.json()
-
-    return data.get("vulns", [])
-
-import requests
-
-
 def query_vulnerabilities_batch(
     dependencies: list,
     chunk_size: int = 100
