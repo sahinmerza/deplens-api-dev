@@ -51,3 +51,22 @@ def get_kev_ids(conn: Connection) -> set[str]:
         record["cve_id"]
         for record in records
     }
+
+def sync_kev_catalog(conn: Connection,catalog: list[dict]) -> int:
+
+    if not catalog:
+        raise ValueError("Refusing to synchronize an empty KEV catalog")
+
+    count = upsert_kev_catalog(conn, catalog)
+
+    cve_ids = [item["cve_id"]for item in catalog]
+
+    conn.execute(
+        """
+        DELETE FROM kev_catalog
+        WHERE NOT (cve_id = ANY(%s));
+        """,
+        (cve_ids,)
+    )
+
+    return count
