@@ -49,7 +49,6 @@ def query_vulnerabilities_batch(
                 if token in seen_tokens:
                     raise RuntimeError("Repeated OSV Pagination Token")
                 seen_tokens.add(token)
-                
                 next_query = {
                     **query,
                     "page_token": token
@@ -135,9 +134,7 @@ def query_vulnerabilities(
 
         if token in seen_tokens:
             raise RuntimeError("Repeated OSV Pagination Token")
-        
         seen_tokens.add(token)
-
         payload["page_token"] = token
 
     return vulnerabilities
