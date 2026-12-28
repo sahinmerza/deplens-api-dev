@@ -146,3 +146,32 @@ def insert_scan_findings(conn: Connection,scan_id: int,findings: list[dict]) -> 
         cur.executemany(query, records)
 
     return len(records)
+
+def get_tracked_cve_ids(conn: Connection) -> list[str]:
+
+    query = """
+        WITH latest_scans AS (
+            SELECT DISTINCT ON (project_id)
+                id
+            FROM scans
+            WHERE status = 'completed'
+            ORDER BY project_id, scanned_at DESC, id DESC
+        )
+
+        SELECT DISTINCT c.cve_id
+        FROM scan_findings AS f
+
+        JOIN latest_scans AS s
+            ON f.scan_id = s.id
+
+        CROSS JOIN LATERAL
+            UNNEST(f.cve_ids) AS c(cve_id)
+
+        WHERE c.cve_id IS NOT NULL
+
+        ORDER BY c.cve_id;
+    """
+
+    records = conn.execute(query).fetchall()
+
+    return [record["cve_id"] for record in records]

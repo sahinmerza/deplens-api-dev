@@ -11,3 +11,4 @@ pandas
 pytest
 requests
 cvss
+APScheduler==3.11.4
