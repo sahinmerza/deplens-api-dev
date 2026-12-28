@@ -18,7 +18,7 @@ from app.services.deduplication import (deduplicate_vulnerabilities)
 from app.services.enrichment import enrich_vulnerability
 
 
-def scan_dependencies(dependencies: list[dict]) -> dict:
+def scan_dependencies(dependencies: list[dict], *, include_intelligence: bool = False) -> dict:
 
     normalized = []
     seen = set()
@@ -34,7 +34,18 @@ def scan_dependencies(dependencies: list[dict]) -> dict:
             normalized.append({"name": name,"version": version})
             seen.add(key)
 
-    if not normalized:return {"dependencies": [],"findings": []}
+    if not normalized:
+        result = {"dependencies": [],"findings": []}
+
+        if include_intelligence:
+            result["intelligence"] = {
+                "packages": [],
+                "vulnerabilities": [],
+                "epss_scores": [],
+                "kev_catalog": None
+            }
+
+        return result
 
     # 1. Retrieve vulnerability references
     batch_results = query_vulnerabilities_batch(normalized)
@@ -68,18 +79,18 @@ def scan_dependencies(dependencies: list[dict]) -> dict:
 
     # 4. Retrieve exploitation intelligence
     epss_by_cve = {}
+    epss_records = []
+
     kev_ids = set()
+    kev_catalog = None
 
     if all_cve_ids:
-
         epss_records = get_epss_scores(sorted(all_cve_ids))
 
-        epss_by_cve = {
-            item["cve_id"]: item
-            for item in epss_records
-        }
+        epss_by_cve = {item["cve_id"]: item for item in epss_records}
 
-        kev_ids = extract_kev_ids(get_kev_catalog())
+        kev_catalog = get_kev_catalog()
+        kev_ids = extract_kev_ids(kev_catalog)
 
     # 5. Enrich dependencies and vulnerabilities
     package_results = []
@@ -127,4 +138,18 @@ def scan_dependencies(dependencies: list[dict]) -> dict:
         reverse=True
     )
 
-    return {"dependencies": package_results,"findings": findings}
+    result = {"dependencies": package_results,"findings": findings}
+
+    if include_intelligence:
+        result["intelligence"] = {
+            "packages": list(metadata_cache.values()),
+            "vulnerabilities": [
+                record
+                for record in details_by_id.values()
+                if not record.get("withdrawn")
+            ],
+            "epss_scores": epss_records,
+            "kev_catalog": kev_catalog
+        }
+
+    return result

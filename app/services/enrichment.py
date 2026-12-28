@@ -64,6 +64,12 @@ def enrich_vulnerability(
         if selected_epss is not None else None
     )
 
+    epss_cve_id = (
+        selected_epss["cve_id"]
+        if selected_epss is not None
+        else None
+    )
+
     is_kev = (
         any(cve_id in kev_ids for cve_id in cve_ids)
         if cve_ids else None
@@ -96,5 +102,6 @@ def enrich_vulnerability(
         "risk_score": risk_score,
         "risk_tier": classify_risk(risk_score,is_complete=is_complete,is_kev=is_kev),
         "risk_data_complete": is_complete,
-        "fixed_versions": extract_fixed_versions(records,package_name,installed_version)
+        "fixed_versions": extract_fixed_versions(records,package_name,installed_version),
+        "epss_cve_id": epss_cve_id,
     }

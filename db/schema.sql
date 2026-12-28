@@ -79,19 +79,38 @@ CREATE TABLE IF NOT EXISTS scans (
 
 CREATE TABLE IF NOT EXISTS scan_findings (
     id SERIAL PRIMARY KEY,
-    scan_id INTEGER NOT NULL REFERENCES scans(id) ON DELETE CASCADE,
+
+    scan_id INTEGER NOT NULL
+        REFERENCES scans(id) ON DELETE CASCADE,
+
     package_name VARCHAR(255) NOT NULL,
     installed_version VARCHAR(64) NOT NULL,
     advisory_id VARCHAR(64) NOT NULL,
-    cve_id VARCHAR(32),
-    risk_score NUMERIC(5, 2) NOT NULL,
-    risk_tier VARCHAR(16) NOT NULL,
-    fixed_version VARCHAR(64),
-    is_kev BOOLEAN NOT NULL DEFAULT FALSE,
-    cvss_score NUMERIC(4, 2) CHECK (cvss_score BETWEEN 0 AND 10),
-    epss_score NUMERIC(8, 6) CHECK (epss_score BETWEEN 0 AND 1),
+
+    cve_ids TEXT[],
+    aliases TEXT[],
+
+    summary TEXT,
+    severity VARCHAR(32),
+
+    risk_score NUMERIC(5, 2),
+    risk_tier VARCHAR(32) NOT NULL,
+    risk_data_complete BOOLEAN,
+
+    fixed_versions TEXT[],
+    is_kev BOOLEAN,
+
+    cvss_score NUMERIC(4, 2)
+        CHECK (cvss_score BETWEEN 0 AND 10),
+
+    epss_score NUMERIC(8, 6)
+        CHECK (epss_score BETWEEN 0 AND 1),
+
     epss_score_date DATE,
+    epss_cve_id VARCHAR(32),
+
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
     UNIQUE (scan_id, package_name, advisory_id)
 );
 
