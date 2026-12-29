@@ -1,3 +1,8 @@
+from datetime import datetime
+from typing import Annotated
+
+from pydantic import Field, StringConstraints
+
 from typing import Literal
 from pydantic import BaseModel
 
@@ -7,3 +12,18 @@ class HealthResponse(BaseModel):
 class ReadinessResponse(BaseModel):
     status: Literal["ready"]
     database: Literal["connected"]
+
+class ProjectCreate(BaseModel):
+    name: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True,min_length=1,max_length=255)
+    ]
+
+    description: str | None = Field(default=None,max_length=2000)
+
+class ProjectResponse(BaseModel):
+
+    id: int
+    name: str
+    description: str | None
+    created_at: datetime
