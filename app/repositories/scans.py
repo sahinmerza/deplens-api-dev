@@ -175,3 +175,41 @@ def get_tracked_cve_ids(conn: Connection) -> list[str]:
     records = conn.execute(query).fetchall()
 
     return [record["cve_id"] for record in records]
+
+_SCAN_SELECT = """
+    SELECT
+        s.id AS scan_id,
+        s.project_id,
+        s.manifest_filename,
+        s.manifest_hash,
+        s.status,
+        s.scanned_at,
+        s.finished_at,
+
+        (
+            SELECT COUNT(*)
+            FROM scan_dependencies AS d
+            WHERE d.scan_id = s.id
+        ) AS dependency_count,
+
+        (
+            SELECT COUNT(*)
+            FROM scan_findings AS f
+            WHERE f.scan_id = s.id
+        ) AS finding_count
+
+    FROM scans AS s
+"""
+
+def list_project_scans(conn: Connection,project_id: int) -> list[dict]:
+    query = _SCAN_SELECT + """
+        WHERE s.project_id = %s
+        ORDER BY s.scanned_at DESC, s.id DESC;
+    """
+    return conn.execute(query,(project_id,)).fetchall()
+
+def get_scan(conn: Connection,scan_id: int) -> dict | None:
+    query = _SCAN_SELECT + """
+        WHERE s.id = %s;
+    """
+    return conn.execute(query,(scan_id,)).fetchone()
