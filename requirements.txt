@@ -12,3 +12,7 @@ pytest
 requests
 cvss
 APScheduler==3.11.4
+fastapi==0.168.4
+pydantic==2.14.4
+python-multipart==0.0.37
+uvicorn==0.58.0
