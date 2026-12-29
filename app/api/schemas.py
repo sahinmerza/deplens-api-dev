@@ -96,3 +96,44 @@ class ScanDependencyResponse(BaseModel):
     latest_version: str | None
     is_outdated: bool | None
     vulnerability_count: int
+
+class RiskTierCount(BaseModel):
+    risk_tier: str
+    finding_count: int
+
+class ScanSummaryResponse(BaseModel):
+    scan_id: int
+
+    dependency_count: int
+    outdated_count: int
+    unknown_outdated_count: int
+
+    vulnerable_dependency_count: int
+    finding_count: int
+
+    kev_count: int
+    kev_unknown_count: int
+
+    high_risk_count: int
+
+    incomplete_findings: int
+    scored_findings: int
+
+    average_risk_score: float | None
+    max_risk_score: float | None
+
+    risk_distribution: list[RiskTierCount]
+
+
+class ScanTrendResponse(BaseModel):
+    scan_id: int
+    scanned_at: datetime
+
+    dependency_count: int
+    outdated_count: int
+
+    finding_count: int
+    high_risk_count: int
+    kev_count: int
+
+    average_risk_score: float | None

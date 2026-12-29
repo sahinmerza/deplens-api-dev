@@ -6,6 +6,13 @@ from app.api.schemas import (ProjectCreate,ProjectResponse)
 
 from app.repositories.projects import (create_project,list_projects,get_project)
 
+from typing import Annotated
+
+from fastapi import Query
+
+from app.api.schemas import ScanTrendResponse
+from app.repositories.analytics import get_project_trends
+
 router = APIRouter(prefix="/projects",tags=["Projects"])
 
 @router.post(
@@ -37,3 +44,18 @@ def get_project_endpoint(project_id: int,conn: DatabaseConnection):
     if project is None:
         raise HTTPException(status_code=404,detail="Project not found")
     return project
+
+@router.get("/{project_id}/trends",response_model=list[ScanTrendResponse])
+def get_project_trends_endpoint(
+    project_id: int,
+    conn: DatabaseConnection,
+
+    limit: Annotated[int,Query(ge=1, le=100)] = 30
+):
+
+    project = get_project(conn,project_id)
+
+    if project is None:
+        raise HTTPException(status_code=404,detail="Project not found")
+
+    return get_project_trends(conn,project_id,limit=limit)

@@ -24,6 +24,9 @@ from app.api.schemas import ScanDetailResponse
 
 from app.repositories.scans import (list_project_scans,get_scan)
 
+from app.api.schemas import ScanSummaryResponse
+from app.repositories.analytics import get_scan_summary
+
 logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["Scans"])
@@ -191,3 +194,16 @@ def get_dependencies_endpoint(scan_id: int,conn: DatabaseConnection,outdated_onl
         raise HTTPException(status_code=404,detail="Scan not found")
 
     return list_scan_dependencies(conn,scan_id,outdated_only=outdated_only)
+
+@router.get("/scans/{scan_id}/summary",response_model=ScanSummaryResponse)
+def get_scan_summary_endpoint(scan_id: int,conn: DatabaseConnection):
+
+    scan = get_scan(conn, scan_id)
+
+    if scan is None:
+        raise HTTPException(status_code=404,detail="Scan not found")
+
+    if scan["status"] != "completed":
+        raise HTTPException(status_code=409,detail="Analytics require a completed scan")
+
+    return get_scan_summary(conn,scan_id)
