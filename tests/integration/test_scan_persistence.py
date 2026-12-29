@@ -1,3 +1,11 @@
+import hashlib
+
+from fastapi.testclient import TestClient
+
+from app.main import app
+from app.api import scans as api_scans
+from app.api.dependencies import get_db
+
 import pytest
 
 from app.services import scan_service
@@ -159,3 +167,62 @@ def test_scan_persistence_rollback(db,monkeypatch,scan_result,project_id):
         assert dependencies == []
         assert findings == []
         assert packages == []
+
+def test_upload_to_report_workflow(db,monkeypatch,scan_result,project_id):
+
+    monkeypatch.setattr(api_scans,"get_connection",db)
+    monkeypatch.setattr(scan_service,"get_connection",db)
+    monkeypatch.setattr(scan_service,"scan_dependencies",lambda *args, **kwargs: scan_result)
+
+    def override_db():
+        with db() as conn:
+            yield conn
+
+    app.dependency_overrides[get_db] = override_db
+
+    try:
+        with TestClient(app) as client:
+            content = b"test-package==1.0.0"
+
+            response = client.post(
+                f"/projects/{project_id}/scans",
+                files={
+                    "file": (
+                        "requirements.txt",
+                        content,
+                        "text/plain"
+                    )
+                }
+            )
+
+            assert response.status_code == 201
+
+            result = response.json()
+
+            assert result["status"] == "completed"
+
+            assert result["manifest_hash"] == (
+                hashlib.sha256(content).hexdigest()
+            )
+
+            scan_id = result["scan_id"]
+
+            findings = client.get(f"/scans/{scan_id}/findings")
+
+            assert findings.status_code == 200
+            assert findings.json()["total"] == 1
+
+            summary = client.get(f"/scans/{scan_id}/summary")
+
+            assert summary.status_code == 200
+            assert summary.json()["dependency_count"] == 1
+            assert summary.json()["finding_count"] == 1
+            assert summary.json()["incomplete_findings"] == 1
+
+            trends = client.get(f"/projects/{project_id}/trends")
+
+            assert trends.status_code == 200
+            assert trends.json()[0]["scan_id"] == scan_id
+
+    finally:
+        app.dependency_overrides.pop(get_db, None)

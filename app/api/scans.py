@@ -33,6 +33,18 @@ router = APIRouter(tags=["Scans"])
 
 MAX_DEPENDENCIES = 100
 
+def require_completed_scan(conn: psycopg.Connection,scan_id: int) -> dict:
+
+    scan = get_scan(conn, scan_id)
+
+    if scan is None:
+        raise HTTPException(status_code=404,detail="Scan not found")
+
+    if scan["status"] != "completed":
+        raise HTTPException(status_code=409,detail="Reports require a completed scan")
+
+    return scan
+
 @router.post(
     "/projects/{project_id}/scans",
     response_model=ScanResponse,
@@ -170,9 +182,7 @@ def get_findings_endpoint(
     ] = 0
 ):
 
-    if get_scan(conn, scan_id) is None:
-
-        raise HTTPException(status_code=404,detail="Scan not found")
+    require_completed_scan(conn, scan_id)
 
     return list_scan_findings(
         conn,
@@ -190,8 +200,7 @@ def get_findings_endpoint(
 @router.get("/scans/{scan_id}/dependencies",response_model=list[ScanDependencyResponse])
 def get_dependencies_endpoint(scan_id: int,conn: DatabaseConnection,outdated_only: bool = False):
 
-    if get_scan(conn, scan_id) is None:
-        raise HTTPException(status_code=404,detail="Scan not found")
+    require_completed_scan(conn, scan_id)
 
     return list_scan_dependencies(conn,scan_id,outdated_only=outdated_only)
 

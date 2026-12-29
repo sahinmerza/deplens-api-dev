@@ -14,7 +14,7 @@ def api_client(monkeypatch):
 
     conn = MagicMock()
 
-    mock_get_scan = MagicMock(return_value={"scan_id": 1})
+    mock_get_scan = MagicMock(return_value={"scan_id": 1,"status": "completed"})
 
     mock_findings = MagicMock(
         return_value={
@@ -109,3 +109,17 @@ def test_outdated_dependencies(api_client):
     assert response.status_code == 200
 
     mock_dependencies.assert_called_once_with(conn,1,outdated_only=True)
+
+@pytest.mark.parametrize("endpoint",["findings", "dependencies"])
+def test_incomplete_scan_report(api_client,endpoint):
+
+    client, _, mock_get_scan, mock_findings, mock_dependencies = api_client
+
+    mock_get_scan.return_value = {"scan_id": 1,"status": "running"}
+
+    response = client.get(f"/scans/1/{endpoint}")
+
+    assert response.status_code == 409
+
+    mock_findings.assert_not_called()
+    mock_dependencies.assert_not_called()
