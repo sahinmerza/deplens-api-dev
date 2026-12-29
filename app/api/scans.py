@@ -1,17 +1,22 @@
+from decimal import Decimal
+from typing import Annotated, Literal
+
 import logging
 
 import httpx
 import psycopg
 
-from fastapi import APIRouter, HTTPException, UploadFile
+from fastapi import APIRouter, HTTPException, UploadFile, Query
 
 from app.db import get_connection
 from app.parser import parse_manifest
 
 from app.api.uploads import read_manifest_upload
 from app.api.schemas import ScanResponse
+from app.api.schemas import (FindingsPage,ScanDependencyResponse)
 
 from app.repositories.projects import get_project
+from app.repositories.reports import (list_scan_findings,list_scan_dependencies)
 from app.services.scan_service import run_scan
 
 from app.api.dependencies import DatabaseConnection
@@ -117,3 +122,72 @@ def get_scan_endpoint(scan_id: int,conn: DatabaseConnection):
     if scan is None:
         raise HTTPException(status_code=404,detail="Scan not found")
     return scan
+
+@router.get("/scans/{scan_id}/findings",response_model=FindingsPage)
+def get_findings_endpoint(
+    scan_id: int,
+    conn: DatabaseConnection,
+
+    risk_tier: Annotated[
+        str | None,
+        Query(min_length=1, max_length=32)
+    ] = None,
+
+    min_risk_score: Annotated[
+        Decimal | None,
+        Query(ge=0, le=100)
+    ] = None,
+
+    is_kev: bool | None = None,
+
+    package_name: Annotated[
+        str | None,
+        Query(min_length=1, max_length=255)
+    ] = None,
+
+    sort_by: Literal[
+        "risk_score",
+        "cvss_score",
+        "epss_score",
+        "package_name"
+    ] = "risk_score",
+
+    sort_order: Literal[
+        "asc", "desc"
+    ] = "desc",
+
+    limit: Annotated[
+        int,
+        Query(ge=1, le=100)
+    ] = 50,
+
+    offset: Annotated[
+        int,
+        Query(ge=0)
+    ] = 0
+):
+
+    if get_scan(conn, scan_id) is None:
+
+        raise HTTPException(status_code=404,detail="Scan not found")
+
+    return list_scan_findings(
+        conn,
+        scan_id,
+        risk_tier=risk_tier,
+        min_risk_score=min_risk_score,
+        is_kev=is_kev,
+        package_name=package_name,
+        sort_by=sort_by,
+        sort_order=sort_order,
+        limit=limit,
+        offset=offset
+    )
+
+@router.get("/scans/{scan_id}/dependencies",response_model=list[ScanDependencyResponse])
+def get_dependencies_endpoint(scan_id: int,conn: DatabaseConnection,outdated_only: bool = False):
+
+    if get_scan(conn, scan_id) is None:
+        raise HTTPException(status_code=404,detail="Scan not found")
+
+    return list_scan_dependencies(conn,scan_id,outdated_only=outdated_only)
