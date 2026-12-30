@@ -511,3 +511,76 @@ if findings:
             "Some risk intelligence is missing. "
             "Interpret the risk score accordingly."
         )
+
+st.divider()
+st.subheader("Historical Risk Trends")
+
+try:
+    trends = api.get_project_trends(project_id)
+except APIError as exc:
+    st.error(f"Unable to retrieve historical trends: {exc}")
+    st.stop()
+
+if not trends:
+    st.info("No completed scans available.")
+
+elif len(trends) == 1:
+    st.info(
+        "Complete another scan to start tracking "
+        "changes in project risk."
+    )
+
+else:
+    trends_df = pd.DataFrame(trends)
+
+    trends_df["scanned_at"] = pd.to_datetime(
+        trends_df["scanned_at"],utc=True,)
+
+    trends_df["average_risk_score"] = pd.to_numeric(
+        trends_df["average_risk_score"])
+
+    trends_df = trends_df.sort_values("scanned_at")
+
+    st.caption(
+        f"Showing the latest {len(trends_df)} completed scans.")
+
+    chart_df = trends_df.rename(columns={
+        "scanned_at": "Scan date",
+        "finding_count": "Total findings",
+        "high_risk_count": "High-risk findings",
+        "kev_count": "KEV findings",
+        "outdated_count": "Outdated dependencies",
+        "average_risk_score": "Average risk score",
+    })
+
+    st.markdown("#### Vulnerability exposure")
+
+    st.line_chart(
+        chart_df,
+        x="Scan date",
+        y=[
+            "Total findings",
+            "High-risk findings",
+            "KEV findings",
+        ],
+    )
+
+    chart_col1, chart_col2 = st.columns(2)
+
+    with chart_col1:
+        st.markdown("#### Outdated dependencies")
+
+        st.line_chart(chart_df,x="Scan date",y="Outdated dependencies",)
+
+    with chart_col2:
+        st.markdown("#### Average risk score")
+
+        if chart_df["Average risk score"].notna().any():
+            st.line_chart(chart_df,x="Scan date",y="Average risk score",)
+        else:
+            st.info("No historical risk scores available.")
+
+    st.caption(
+        "Changes may reflect dependency updates, manifest "
+        "changes or newly available vulnerability intelligence."
+    )

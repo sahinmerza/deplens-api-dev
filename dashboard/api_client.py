@@ -103,3 +103,57 @@ class DepLensAPI:
             timeout=300.0,
             files={"file": (filename,content,"text/plain")}
         )
+
+    def get_scan_summary(self,scan_id: int) -> dict:
+
+        return self.request("GET",f"/scans/{scan_id}/summary")
+
+    def get_dependencies(self,scan_id: int,outdated_only: bool = False) -> list[dict]:
+        return self.request(
+            "GET",
+            f"/scans/{scan_id}/dependencies",
+            params={"outdated_only": outdated_only}
+        )
+
+    def get_findings(
+        self,
+        scan_id: int,
+        *,
+        risk_tier: str | None = None,
+        min_risk_score: float | None = None,
+        is_kev: bool | None = None,
+        package_name: str | None = None,
+        sort_by: str = "risk_score",
+        sort_order: str = "desc",
+        limit: int = 50,
+        offset: int = 0,
+    ):
+        params = {
+            "risk_tier": risk_tier,
+            "min_risk_score": min_risk_score,
+            "is_kev": is_kev,
+            "package_name": package_name,
+            "sort_by": sort_by,
+            "sort_order": sort_order,
+            "limit": limit,
+            "offset": offset,
+        }
+
+        params = {
+            key: value
+            for key, value in params.items()
+            if value is not None
+        }
+
+        return self.request(
+            "GET",
+            f"/scans/{scan_id}/findings",
+            params=params,
+        )
+
+    def get_project_trends(self,project_id: int,limit: int = 30,):
+        return self.request(
+            "GET",
+            f"/projects/{project_id}/trends",
+            params={"limit": limit},
+        )
