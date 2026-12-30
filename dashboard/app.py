@@ -1,5 +1,7 @@
 import streamlit as st
 
+import pandas as pd
+
 from dashboard.api_client import (DepLensAPI,APIError)
 
 st.set_page_config(page_title="DepLens",page_icon="🛡️",layout="wide")
@@ -192,7 +194,320 @@ if selected_scan["status"] != "completed":
 
 st.success("Scan completed")
 
-col1, col2 = st.columns(2)
+st.divider()
+st.subheader("Security overview")
 
-col1.metric("Dependencies scanned",selected_scan["dependency_count"])
-col2.metric("Vulnerability findings",selected_scan["finding_count"])
+try:
+    summary = api.get_scan_summary(scan_id)
+
+except APIError as exc:
+    st.error(str(exc))
+    st.stop()
+
+max_score = summary["max_risk_score"]
+average_score = summary["average_risk_score"]
+
+col1, col2, col3, col4 = st.columns(4)
+
+col1.metric("Dependencies",summary["dependency_count"])
+col2.metric("Vulnerability findings",summary["finding_count"])
+col3.metric("Outdated packages",summary["outdated_count"])
+col4.metric("Maximum risk score",f"{max_score:.2f}" if max_score is not None else "N/A")
+
+col1, col2, col3, col4 = st.columns(4)
+
+col1.metric("Vulnerable packages",summary["vulnerable_dependency_count"])
+col2.metric("High / Critical findings",summary["high_risk_count"])
+col3.metric("KEV-listed findings",summary["kev_count"])
+col4.metric("Average risk score",f"{average_score:.2f}" if average_score is not None else "N/A")
+
+st.subheader("Risk data completeness")
+
+total_findings = summary["finding_count"]
+incomplete = summary["incomplete_findings"]
+complete = total_findings - incomplete
+
+if total_findings > 0:
+
+    completeness = complete / total_findings
+
+    st.progress(completeness)
+
+    st.caption(
+        f"{complete} of {total_findings} findings "
+        f"have complete risk data "
+        f"({completeness:.1%})."
+    )
+
+    st.caption(
+        f"Numerical risk scores available for "
+        f"{summary['scored_findings']} of "
+        f"{total_findings} findings."
+    )
+
+    if incomplete > 0:
+
+        st.warning(
+            f"{incomplete} findings contain "
+            "incomplete risk intelligence."
+        )
+else:
+    st.info("No vulnerability findings were identified.")
+
+st.subheader("Risk distribution")
+risk_distribution = summary["risk_distribution"]
+
+if risk_distribution:
+    risk_df = pd.DataFrame(risk_distribution)
+
+    st.bar_chart(
+        risk_df,
+        x="risk_tier",
+        y="finding_count",
+        x_label="Risk tier",
+        y_label="Number of findings"
+    )
+else:
+    st.info("No risk distribution available.")
+
+st.divider()
+st.subheader("Dependency inventory")
+
+outdated_only = st.checkbox("Show only outdated packages")
+
+try:
+    dependencies = api.get_dependencies(scan_id,outdated_only=outdated_only)
+
+except APIError as exc:
+    st.error(str(exc))
+    st.stop()
+
+if dependencies:
+    dependency_df = pd.DataFrame(dependencies)
+
+    dependency_df["status"] = (
+        dependency_df["is_outdated"]
+        .map({
+            True: "Outdated",
+            False: "Up to date"
+        })
+        .fillna("Unknown")
+    )
+
+    dependency_df["latest_version"] = (
+        dependency_df["latest_version"]
+        .fillna("Unknown")
+    )
+
+    display_df = dependency_df[
+        [
+            "package_name",
+            "installed_version",
+            "latest_version",
+            "status",
+            "vulnerability_count"
+        ]
+    ].rename(
+        columns={
+            "package_name": "Package",
+            "installed_version": "Installed",
+            "latest_version": "Latest",
+            "status": "Status",
+            "vulnerability_count": "Findings"
+        }
+    )
+
+    st.dataframe(display_df,hide_index=True,width="stretch")
+else:
+    st.info("No dependencies match the selected filter.")
+
+st.divider()
+st.subheader("Vulnerability Explorer")
+
+filter_col1, filter_col2, filter_col3 = st.columns(3)
+
+with filter_col1:
+    risk_tiers = [
+        item["risk_tier"]
+        for item in summary["risk_distribution"]
+    ]
+
+    selected_tier = st.selectbox(
+        "Risk tier",
+        ["All"] + sorted(set(risk_tiers)),
+    )
+
+    package_filter = st.text_input(
+        "Package name",
+        placeholder="e.g. urllib3",
+    )
+
+with filter_col2:
+    min_score = st.slider(
+        "Minimum risk score (0 = no filter)",
+        min_value=0,
+        max_value=100,
+        value=0,
+    )
+
+    kev_filter = st.selectbox(
+        "KEV status",
+        ["All", "Listed", "Not listed"],
+    )
+
+with filter_col3:
+    sort_options = {
+        "Risk score": "risk_score",
+        "CVSS score": "cvss_score",
+        "EPSS score": "epss_score",
+        "Package name": "package_name",
+    }
+
+    sort_label = st.selectbox("Sort by",list(sort_options),)
+
+    sort_direction = st.selectbox(
+        "Sort direction",
+        ["Descending", "Ascending"],
+    )
+
+page_size = st.selectbox(
+    "Maximum findings to display",
+    [25, 50, 100],
+    index=2,
+)
+
+kev_mapping = {
+    "All": None,
+    "Listed": True,
+    "Not listed": False,
+}
+
+finding_filters = {
+    "risk_tier": None if selected_tier == "All" else selected_tier,
+    "min_risk_score": min_score if min_score > 0 else None,
+    "is_kev": kev_mapping[kev_filter],
+    "package_name": package_filter.strip() or None,
+    "sort_by": sort_options[sort_label],
+    "sort_order": (
+        "desc" if sort_direction == "Descending" else "asc"
+    ),
+    "limit": page_size,
+}
+
+try:
+    findings_response = api.get_findings(
+        scan_id,
+        offset=0,
+        **finding_filters,
+    )
+except APIError as exc:
+    st.error(f"Unable to retrieve findings: {exc}")
+    st.stop()
+
+findings = findings_response["items"]
+total_findings = findings_response["total"]
+st.caption(
+    f"Showing {len(findings)} of "
+    f"{total_findings} matching vulnerability findings"
+)
+
+if total_findings > len(findings):
+    st.info("Refine the filters to narrow down the results.")
+
+else:
+    def format_kev(value):
+        if value is None:
+            return "Unknown"
+
+        return "Yes" if value else "No"
+
+    findings_df = pd.DataFrame([
+        {
+            "Package": finding["package_name"],
+            "Installed": finding["installed_version"],
+            "Advisory": finding["advisory_id"],
+            "Risk tier": finding["risk_tier"],
+            "Risk score": finding["risk_score"],
+            "CVSS": finding["cvss_score"],
+            "EPSS": finding["epss_score"],
+            "KEV": format_kev(finding["is_kev"]),
+            "Candidate fixes": ", ".join(
+                finding["fixed_versions"] or []
+            ) or "Not available",
+        }
+        for finding in findings
+    ])
+
+    st.dataframe(findings_df,hide_index=True,width="stretch",height=450,)
+
+    st.caption(
+        "Candidate fixed versions are advisory-specific "
+        "and do not guarantee that all package vulnerabilities "
+        "will be resolved."
+    )
+
+if findings:
+    st.subheader("Vulnerability Details")
+
+    finding_map = {finding["id"]: finding for finding in findings}
+
+    selected_finding_id = st.selectbox(
+        "Select a vulnerability",
+        options=list(finding_map),
+        format_func=lambda finding_id: (
+            f"{finding_map[finding_id]['package_name']} — "
+            f"{finding_map[finding_id]['advisory_id']}"
+        ),
+    )
+
+    finding = finding_map[selected_finding_id]
+
+    st.markdown(f"**{finding['advisory_id']}**")
+
+    st.write(finding["summary"] or "No summary available.")
+
+    detail_col1, detail_col2, detail_col3 = st.columns(3)
+
+    with detail_col1:
+        st.metric("Risk score", finding["risk_score"] or (
+            0 if finding["risk_score"] == 0 else "N/A"
+        ))
+
+    with detail_col2:
+        st.metric(
+            "Severity",
+            finding["severity"] or "Unknown",
+        )
+
+    with detail_col3:
+        st.metric(
+            "KEV listed",
+            format_kev(finding["is_kev"]),
+        )
+
+    st.write(
+        "**CVE identifiers:**",
+        ", ".join(finding["cve_ids"] or []) or "None",
+    )
+
+    st.write(
+        "**Aliases:**",
+        ", ".join(finding["aliases"] or []) or "None",
+    )
+
+    st.write(
+        "**Candidate fixed versions:**",
+        ", ".join(finding["fixed_versions"] or [])
+        or "Not available",
+    )
+
+    st.write(
+        "**EPSS score date:**",
+        finding["epss_score_date"] or "Unknown",
+    )
+
+    if finding["risk_data_complete"] is not True:
+        st.warning(
+            "Some risk intelligence is missing. "
+            "Interpret the risk score accordingly."
+        )
