@@ -56,7 +56,7 @@ services:
 
   scheduler:
     image: deplens:local
-    command: ["python", "-m", "etl.scheduler"]
+    command: ["python", "-m", "etl.scheduler", "--run-now"]
     environment:
       DATABASE_URL: ${DOCKER_DATABASE_URL}
       APP_ENV: production
