@@ -205,6 +205,9 @@ to delete the database volume and its contents.
 
 ## Application Workflow
 
+A ready-to-use demonstration manifest is available at
+[`examples/requirements.txt`](examples/requirements.txt).
+
 ### 1. Create a project and execute a scan
 
 Create a project through the Streamlit dashboard and upload a text file
