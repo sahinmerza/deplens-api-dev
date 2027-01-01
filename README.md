@@ -315,9 +315,9 @@ The model combines normalized CVSS severity with a square-root
 transformation of EPSS exploitation probability.
 
 ```text
-Risk Score = 100 Ã— [
-    0.6 Ã— (CVSS / 10)
-    + 0.4 Ã— sqrt(EPSS)
+Risk Score = 100 * [
+    0.6 * (CVSS / 10)
+    + 0.4 * sqrt(EPSS)
 ]
 ```
 
@@ -586,36 +586,39 @@ truncating test tables, protecting the main application database.
 
 ```text
 deplens-api-dev/
-â”œâ”€â”€ app/
-â”‚   â”œâ”€â”€ api/             # REST endpoints and validation
-â”‚   â”œâ”€â”€ clients/         # External intelligence API clients
-â”‚   â”œâ”€â”€ repositories/    # PostgreSQL persistence and reporting
-â”‚   â”œâ”€â”€ services/        # Scanning, enrichment and risk scoring
-â”‚   â”œâ”€â”€ config.py
-â”‚   â”œâ”€â”€ db.py
-â”‚   â”œâ”€â”€ main.py
-â”‚   â””â”€â”€ parser.py
-â”œâ”€â”€ dashboard/
-â”‚   â”œâ”€â”€ api_client.py
-â”‚   â””â”€â”€ app.py
-â”œâ”€â”€ db/
-â”‚   â”œâ”€â”€ migrations/
-â”‚   â””â”€â”€ schema.sql
-â”œâ”€â”€ etl/
-â”‚   â”œâ”€â”€ intelligence.py
-â”‚   â”œâ”€â”€ runner.py
-â”‚   â””â”€â”€ scheduler.py
-â”œâ”€â”€ tests/
-â”‚   â””â”€â”€ integration/
-â”œâ”€â”€ docs/
-â”‚   â””â”€â”€ screenshots/
-â”œâ”€â”€ .dockerignore
-â”œâ”€â”€ .env.example
-â”œâ”€â”€ Dockerfile
-â”œâ”€â”€ docker-compose.yml
-â”œâ”€â”€ requirements.txt
-â”œâ”€â”€ requirements.lock.txt
-â””â”€â”€ README.md
+|-- app/
+|   |-- api/             # REST endpoints and validation
+|   |-- clients/         # External intelligence API clients
+|   |-- repositories/    # PostgreSQL persistence and reporting
+|   |-- services/        # Scanning, enrichment and risk scoring
+|   |-- config.py
+|   |-- db.py
+|   |-- main.py
+|   `-- parser.py
+|-- dashboard/
+|   |-- api_client.py
+|   `-- app.py
+|-- db/
+|   |-- migrations/
+|   `-- schema.sql
+|-- etl/
+|   |-- intelligence.py
+|   |-- runner.py
+|   `-- scheduler.py
+|-- tests/
+|   `-- integration/
+|-- docs/
+|   `-- screenshots/
+|-- examples/
+|   `-- requirements.txt
+|-- .dockerignore
+|-- .env.example
+|-- .gitignore
+|-- Dockerfile
+|-- docker-compose.yml
+|-- requirements.txt
+|-- requirements.lock.txt
+`-- README.md
 ```
 
 ---
